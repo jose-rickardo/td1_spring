@@ -1,0 +1,157 @@
+openapi: 3.0.3
+
+info:
+  title: STD24000
+  description: This is a specification of STD24000
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000
+
+paths:
+  /booking:
+    get:
+      summary: Get all bookings
+      description: Returns the list of all reservations stored in memory.
+      operationId: getAllBookings
+      responses:
+        "200":
+          description: List of bookings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+
+    post:
+      summary: Create a booking
+      description: >
+        Creates a new room reservation. Returns the full updated list of bookings.
+        If the room is already booked on the given date, a 409 error is returned.
+        Room numbers must be between 1 and 9 (inclusive).
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRequest"
+      responses:
+        "200":
+          description: Booking created successfully — full list returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+        "400":
+          description: Invalid input (e.g. room number out of range 1–9)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "409":
+          description: Room already booked on the requested date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorMessage"
+
+components:
+  schemas:
+
+    # ─── Sub-resources ────────────────────────────────────────────────────────
+
+    Customer:
+      type: object
+      required:
+        - name
+        - phoneNumber
+        - email
+      properties:
+        name:
+          type: string
+          example: Jean Dupont
+        phoneNumber:
+          type: string
+          example: "+261340000000"
+        email:
+          type: string
+          format: email
+          example: jean.dupont@example.com
+
+    Room:
+      type: object
+      required:
+        - roomNumber
+        - description
+      properties:
+        roomNumber:
+          type: integer
+          minimum: 1
+          maximum: 9
+          example: 3
+          description: Room number, must be between 1 and 9
+        description:
+          type: string
+          example: Double room with sea view
+
+    # ─── Booking (uses allOf to compose Customer + Room) ──────────────────────
+
+    BookingBase:
+      type: object
+      required:
+        - reservationDate
+      properties:
+        reservationDate:
+          type: string
+          format: date
+          example: "2025-09-05"
+          description: Reservation date in ISO 8601 format (YYYY-MM-DD)
+
+    BookingRequest:
+      allOf:
+        - $ref: "#/components/schemas/BookingBase"
+        - type: object
+          required:
+            - customer
+            - room
+          properties:
+            customer:
+              $ref: "#/components/schemas/Customer"
+            room:
+              $ref: "#/components/schemas/Room"
+
+    Booking:
+      allOf:
+        - $ref: "#/components/schemas/BookingBase"
+        - type: object
+          properties:
+            customer:
+              $ref: "#/components/schemas/Customer"
+            room:
+              $ref: "#/components/schemas/Room"
+
+    # ─── Error schemas ────────────────────────────────────────────────────────
+
+    ErrorMessage:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Room 3 is not available on 2025-09-05
+
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Validation failed
+        errors:
+          type: array
+          items:
+            type: string
+          example:
+            - "room.roomNumber: Room number must be between 1 and 9"

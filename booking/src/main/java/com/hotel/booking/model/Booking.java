@@ -1,6 +1,5 @@
 package com.hotel.booking.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -8,16 +7,15 @@ import java.time.LocalDate;
 
 public class Booking {
 
+    @NotNull(message = "Customer is required")
     @Valid
-    @NotNull(message = "Customer information is required")
     private Customer customer;
 
+    @NotNull(message = "Room is required")
     @Valid
-    @NotNull(message = "Room information is required")
     private Room room;
 
     @NotNull(message = "Reservation date is required")
-    @JsonFormat(pattern = "dd/MM/yyyy")
     private LocalDate reservationDate;
 
     public Booking() {}
